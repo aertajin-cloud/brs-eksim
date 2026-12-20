@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   if (password.length < 8) return back("Kata sandi minimal 8 karakter.");
   try {
     await setupDatabase({ importHistory: f.get("history") != null });
-    const [u] = await db()`insert into users (username, nama, password_hash, role)
+    const [u] = await db()`insert into brs_eksim.users (username, nama, password_hash, role)
       values (${username}, ${nama}, ${await hashPassword(password)}, 'admin') returning id`;
     await startSession({ uid: u.id, username, nama, role: "admin" });
   } catch (err) {

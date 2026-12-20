@@ -1,7 +1,6 @@
 export const SCHEMA_SQL = `
 create schema if not exists brs_eksim;
-set search_path to brs_eksim;
-create table if not exists users (
+create table if not exists brs_eksim.users (
   id serial primary key,
   username text unique not null,
   nama text not null default '',
@@ -10,12 +9,12 @@ create table if not exists users (
   created_at timestamptz not null default now()
 );
 
-create table if not exists settings (
+create table if not exists brs_eksim.settings (
   key text primary key,
   value text not null
 );
 
-create table if not exists m_hs (
+create table if not exists brs_eksim.m_hs (
   versi text not null,            -- 'HS22' atau 'HS17'
   hs8 text not null,
   deskripsi text,
@@ -27,7 +26,7 @@ create table if not exists m_hs (
   primary key (versi, hs8)
 );
 
-create table if not exists m_pelabuhan (
+create table if not exists brs_eksim.m_pelabuhan (
   kode_num text primary key,
   kode_prop text,
   nama_propinsi text,
@@ -37,12 +36,12 @@ create table if not exists m_pelabuhan (
   nama_brs text                   -- nama di tabel BRS (pelabuhan Sulteng); kode yang sama namanya digabung
 );
 
-create table if not exists m_propinsi (
+create table if not exists brs_eksim.m_propinsi (
   kode text primary key,
   nama text
 );
 
-create table if not exists m_negara (
+create table if not exists brs_eksim.m_negara (
   kode_num text primary key,
   kode_huruf text,
   nama text,
@@ -52,24 +51,24 @@ create table if not exists m_negara (
   nama_id text                    -- nama Bahasa Indonesia untuk naskah BRS
 );
 
-create table if not exists m_hs_indonesia (
+create table if not exists brs_eksim.m_hs_indonesia (
   hs2 text primary key,
   nama text not null
 );
 
-create table if not exists uploads (
+create table if not exists brs_eksim.uploads (
   id serial primary key,
   arus char(1) not null check (arus in ('E','I')),
   nama_file text not null,
   periode text,
   jumlah_baris int not null default 0,
   total_nilai double precision,
-  user_id int references users(id) on delete set null,
+  user_id int references brs_eksim.users(id) on delete set null,
   sumber text not null default 'dbf',
   created_at timestamptz not null default now()
 );
 
-create table if not exists entri (
+create table if not exists brs_eksim.entri (
   id bigserial primary key,
   arus char(1) not null check (arus in ('E','I')),
   tahun int not null,
@@ -81,11 +80,11 @@ create table if not exists entri (
   nilai double precision not null default 0,
   propasal text,
   provorigin text,
-  upload_id int references uploads(id) on delete set null
+  upload_id int references brs_eksim.uploads(id) on delete set null
 );
-create index if not exists entri_periode on entri (arus, tahun, bulan);
+create index if not exists entri_periode on brs_eksim.entri (arus, tahun, bulan);
 
-create or replace view v_entri as
+create or replace view brs_eksim.v_entri as
 select
   e.id, e.arus, e.tahun, e.bulan,
   left(e.pelabuhan, 2) as propinsi,
@@ -108,11 +107,11 @@ select
   case when e.tahun * 100 + e.bulan < 202204 then coalesce(h17.jenis3, h22.jenis3) else coalesce(h22.jenis3, h17.jenis3) end as jenis3,
   coalesce(h22.kel_impor, h17.kel_impor) as kel_impor,
   e.upload_id
-from entri e
-left join m_propinsi pr on pr.kode = left(e.pelabuhan, 2)
-left join m_pelabuhan p on p.kode_num = e.pelabuhan
-left join m_hs h22 on h22.versi = 'HS22' and h22.hs8 = e.hs8
-left join m_hs h17 on h17.versi = 'HS17' and h17.hs8 = e.hs8
-left join m_hs_indonesia hi on hi.hs2 = left(e.hs8, 2)
-left join m_negara n on n.kode_num = e.negara;
+from brs_eksim.entri e
+left join brs_eksim.m_propinsi pr on pr.kode = left(e.pelabuhan, 2)
+left join brs_eksim.m_pelabuhan p on p.kode_num = e.pelabuhan
+left join brs_eksim.m_hs h22 on h22.versi = 'HS22' and h22.hs8 = e.hs8
+left join brs_eksim.m_hs h17 on h17.versi = 'HS17' and h17.hs8 = e.hs8
+left join brs_eksim.m_hs_indonesia hi on hi.hs2 = left(e.hs8, 2)
+left join brs_eksim.m_negara n on n.kode_num = e.negara;
 `;

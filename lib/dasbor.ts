@@ -28,13 +28,13 @@ export async function rincian(arus: "E" | "I", dim: "hs2" | "negara" | "pelabuha
       coalesce(sum(nilai) filter (where tahun = ${Y} and bulan <= ${M}), 0)::float8 as cum,
       coalesce(sum(nilai) filter (where tahun = ${Y - 1} and bulan <= ${M}), 0)::float8 as "cumL",
       coalesce(sum(berat) filter (where tahun = ${Y} and bulan = ${M}), 0)::float8 as wcur
-    from v_entri where arus = ${arus} and tahun between ${Y - 1} and ${Y}
+    from brs_eksim.v_entri where arus = ${arus} and tahun between ${Y - 1} and ${Y}
     group by 1`;
   return (rows as unknown as Rinci[]).filter((r) => r.cur || r.cum || r.yoy || r.cumL);
 }
 
 /** Nilai bulanan per tahun (untuk grafik perbandingan antar tahun). */
 export async function bulanan(years: number[]) {
-  const rows = await db()`select arus, tahun, bulan, sum(nilai)::float8 as v, sum(berat)::float8 as w from entri where tahun = any(${years}) group by 1, 2, 3`;
+  const rows = await db()`select arus, tahun, bulan, sum(nilai)::float8 as v, sum(berat)::float8 as w from brs_eksim.entri where tahun = any(${years}) group by 1, 2, 3`;
   return rows.map((r) => ({ arus: r.arus as "E" | "I", tahun: r.tahun as number, bulan: r.bulan as number, v: r.v as number, w: r.w as number }));
 }

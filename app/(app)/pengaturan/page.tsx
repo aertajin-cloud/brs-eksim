@@ -21,8 +21,8 @@ async function simpanDaftar(fd: FormData) {
   for (const l of LISTS) {
     const codes = kodeDari(String(fd.get(l.key) ?? "")).map((c) => (l.dim === "hs2" ? c.padStart(2, "0") : c));
     const key = `daftar_${th}_${l.key}`;
-    if (codes.length) await db()`insert into settings (key, value) values (${key}, ${JSON.stringify(codes)}) on conflict (key) do update set value = excluded.value`;
-    else await db()`delete from settings where key = ${key}`;
+    if (codes.length) await db()`insert into brs_eksim.settings (key, value) values (${key}, ${JSON.stringify(codes)}) on conflict (key) do update set value = excluded.value`;
+    else await db()`delete from brs_eksim.settings where key = ${key}`;
   }
   revalidatePath("/pengaturan");
   redirect(`/pengaturan?tahun=${th}&ok=1`);
@@ -36,8 +36,8 @@ async function isiOtomatis(fd: FormData) {
   const [y, m] = dasar === "lalu" ? [th - 1, 12] : [th, 12];
   for (const l of LISTS) {
     const col = l.dim === "hs2" ? db()`left(hs8, 2)` : db()`negara`;
-    const rows = await db()`select ${col} as k from entri where arus = ${l.arus} and tahun = ${y} and bulan <= ${m} group by 1 order by sum(nilai) desc limit 10`;
-    if (rows.length) await db()`insert into settings (key, value) values (${`daftar_${th}_${l.key}`}, ${JSON.stringify(rows.map((r) => r.k))}) on conflict (key) do update set value = excluded.value`;
+    const rows = await db()`select ${col} as k from brs_eksim.entri where arus = ${l.arus} and tahun = ${y} and bulan <= ${m} group by 1 order by sum(nilai) desc limit 10`;
+    if (rows.length) await db()`insert into brs_eksim.settings (key, value) values (${`daftar_${th}_${l.key}`}, ${JSON.stringify(rows.map((r) => r.k))}) on conflict (key) do update set value = excluded.value`;
   }
   revalidatePath("/pengaturan");
   redirect(`/pengaturan?tahun=${th}&ok=1`);
@@ -48,10 +48,10 @@ async function simpanPelabuhan(fd: FormData) {
   await requireAdmin();
   for (const a of ["E", "I"]) {
     const names = String(fd.get(`pel_${a}`) ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-    await db()`insert into settings (key, value) values (${`pel_${a}`}, ${JSON.stringify(names)}) on conflict (key) do update set value = excluded.value`;
+    await db()`insert into brs_eksim.settings (key, value) values (${`pel_${a}`}, ${JSON.stringify(names)}) on conflict (key) do update set value = excluded.value`;
   }
   for (const [k, v] of fd.entries()) {
-    if (k.startsWith("nb_")) await db()`update m_pelabuhan set nama_brs = ${String(v).trim() || null} where kode_num = ${k.slice(3)}`;
+    if (k.startsWith("nb_")) await db()`update brs_eksim.m_pelabuhan set nama_brs = ${String(v).trim() || null} where kode_num = ${k.slice(3)}`;
   }
   revalidatePath("/pengaturan");
   redirect(`/pengaturan?ok=1#pelabuhan`);
@@ -61,7 +61,7 @@ async function simpanNegara(fd: FormData) {
   "use server";
   await requireAdmin();
   for (const [k, v] of fd.entries()) {
-    if (k.startsWith("ng_")) await db()`update m_negara set nama_id = ${String(v).trim() || null} where kode_num = ${k.slice(3)}`;
+    if (k.startsWith("ng_")) await db()`update brs_eksim.m_negara set nama_id = ${String(v).trim() || null} where kode_num = ${k.slice(3)}`;
   }
   revalidatePath("/pengaturan");
   redirect(`/pengaturan?ok=1#negara`);
@@ -71,14 +71,14 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   await requireAdmin();
   const sp = await searchParams;
   const sql = db();
-  const [{ max }] = await sql`select max(tahun) as max from entri`;
+  const [{ max }] = await sql`select max(tahun) as max from brs_eksim.entri`;
   const th = Number(sp.tahun) || max || new Date().getFullYear();
   const [set, hsn, ngn, pel, ngData] = await Promise.all([
-    sql`select key, value from settings`,
-    sql`select hs2, nama from m_hs_indonesia`,
-    sql`select kode_num, nama, nama_id from m_negara`,
-    sql`select kode_num, nama, nama_brs from m_pelabuhan where kode_prop = '72' order by kode_num`,
-    sql`select negara, sum(nilai)::float8 as v from entri group by 1 order by 2 desc limit 80`,
+    sql`select key, value from brs_eksim.settings`,
+    sql`select hs2, nama from brs_eksim.m_hs_indonesia`,
+    sql`select kode_num, nama, nama_id from brs_eksim.m_negara`,
+    sql`select kode_num, nama, nama_brs from brs_eksim.m_pelabuhan where kode_prop = '72' order by kode_num`,
+    sql`select negara, sum(nilai)::float8 as v from brs_eksim.entri group by 1 order by 2 desc limit 80`,
   ]);
   const S = new Map(set.map((r) => [r.key as string, r.value as string]));
   const hsN = new Map(hsn.map((r) => [r.hs2, r.nama])), ngN = new Map(ngn.map((r) => [r.kode_num, r.nama_id || r.nama]));

@@ -124,17 +124,17 @@ export async function runPivot(p: PivotParams): Promise<Pivot> {
       sum(nilai)::float8 as fob, sum(berat)::float8 as berat,
       
       count(distinct hs8)::int as hs8, count(*)::int as baris
-    from v_entri v
+    from brs_eksim.v_entri v
     where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF}
     group by 1, 3`;
   // total per baris/kolom/keseluruhan dihitung ulang di SQL agar "jumlah HS8" (distinct) tetap benar
   const [rowTot, colTot, grandRows] = await Promise.all([
     sql`select ${rk} as k, sum(nilai)::float8 as fob, sum(berat)::float8 as berat,  count(distinct hs8)::int as hs8, count(*)::int as baris
-        from v_entri v where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF} group by 1`,
+        from brs_eksim.v_entri v where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF} group by 1`,
     sql`select ${ck} as k, sum(nilai)::float8 as fob, sum(berat)::float8 as berat,  count(distinct hs8)::int as hs8, count(*)::int as baris
-        from v_entri v where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF} group by 1`,
+        from brs_eksim.v_entri v where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF} group by 1`,
     sql`select coalesce(sum(nilai),0)::float8 as fob, coalesce(sum(berat),0)::float8 as berat, count(distinct hs8)::int as hs8, count(*)::int as baris
-        from v_entri v where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF}`,
+        from brs_eksim.v_entri v where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF}`,
   ]);
   const agg = (r: Record<string, unknown>): Agg => ({ fob: Number(r.fob), berat: Number(r.berat), hs8: Number(r.hs8), baris: Number(r.baris) });
   const m0 = p.meas[0];
@@ -169,12 +169,12 @@ export async function runPivot(p: PivotParams): Promise<Pivot> {
     const ch = await sql`
       select hs8 as k, max(hs_id) as nm, ${ck} as ck,
         sum(nilai)::float8 as fob, sum(berat)::float8 as berat,  count(distinct hs8)::int as hs8, count(*)::int as baris
-      from v_entri v
+      from brs_eksim.v_entri v
       where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF} and left(hs8, ${len}) = any(${parents})
       group by 1, 3`;
     const chTot = await sql`
       select hs8 as k, sum(nilai)::float8 as fob, sum(berat)::float8 as berat,  count(distinct hs8)::int as hs8, count(*)::int as baris
-      from v_entri v
+      from brs_eksim.v_entri v
       where v.arus = any(${arusList}) and v.tahun = any(${p.years}) and v.bulan between ${p.b1} and ${p.b2} ${hsF} ${qF} and left(hs8, ${len}) = any(${parents})
       group by 1`;
     const tot = new Map(chTot.map((r) => [r.k as string, agg(r)]));
@@ -206,6 +206,6 @@ export function pivotQuery(p: PivotParams, over: Record<string, string> = {}) {
 }
 
 export async function getYears(): Promise<number[]> {
-  const rows = await db()`select distinct tahun from entri order by tahun`;
+  const rows = await db()`select distinct tahun from brs_eksim.entri order by tahun`;
   return rows.map((r) => r.tahun as number);
 }

@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export default async function UnggahPage({ searchParams }: { searchParams: Promise<{ arus?: string }> }) {
   const sp = await searchParams;
   const [ringkas, riwayat] = await Promise.all([
-    db()`select arus, tahun, bulan, count(*)::int as n, sum(nilai)::float8 as v, sum(berat)::float8 as w from entri group by 1, 2, 3 order by 2 desc, 3 desc, 1`,
+    db()`select arus, tahun, bulan, count(*)::int as n, sum(nilai)::float8 as v, sum(berat)::float8 as w from brs_eksim.entri group by 1, 2, 3 order by 2 desc, 3 desc, 1`,
     db()`select u.id, u.arus, u.nama_file, u.periode, u.jumlah_baris, u.total_nilai, u.sumber, u.created_at, us.nama, us.username
-         from uploads u left join users us on us.id = u.user_id order by u.id desc limit 15`,
+         from brs_eksim.uploads u left join brs_eksim.users us on us.id = u.user_id order by u.id desc limit 15`,
   ]);
   type R = (typeof ringkas)[number];
   const per = new Map<string, { tahun: number; bulan: number; E?: R; I?: R }>();

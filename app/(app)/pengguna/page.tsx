@@ -10,7 +10,7 @@ async function tambah(fd: FormData) {
   const username = String(fd.get("username") ?? "").trim();
   const password = String(fd.get("password") ?? "");
   if (!/^[A-Za-z0-9._-]{3,}$/.test(username) || password.length < 8) return;
-  await db()`insert into users (username, nama, password_hash, role)
+  await db()`insert into brs_eksim.users (username, nama, password_hash, role)
     values (${username}, ${String(fd.get("nama") ?? "")}, ${await hashPassword(password)}, ${fd.get("role") === "admin" ? "admin" : "user"})
     on conflict (username) do nothing`;
   revalidatePath("/pengguna");
@@ -21,7 +21,7 @@ async function reset(fd: FormData) {
   await requireAdmin();
   const password = String(fd.get("password") ?? "");
   if (password.length < 8) return;
-  await db()`update users set password_hash = ${await hashPassword(password)} where id = ${Number(fd.get("id"))}`;
+  await db()`update brs_eksim.users set password_hash = ${await hashPassword(password)} where id = ${Number(fd.get("id"))}`;
   revalidatePath("/pengguna");
 }
 
@@ -30,13 +30,13 @@ async function hapus(fd: FormData) {
   const me = await requireAdmin();
   const id = Number(fd.get("id"));
   if (id === me.uid) return;
-  await db()`delete from users where id = ${id}`;
+  await db()`delete from brs_eksim.users where id = ${id}`;
   revalidatePath("/pengguna");
 }
 
 export default async function PenggunaPage() {
   const me = await requireAdmin();
-  const users = await db()`select id, username, nama, role, created_at from users order by id`;
+  const users = await db()`select id, username, nama, role, created_at from brs_eksim.users order by id`;
   return (
     <div>
       <h1>Pengguna</h1>

@@ -56,7 +56,7 @@ export function periode(tahun: number, bulan: number): Periode {
 }
 
 async function getSetting(key: string): Promise<string | null> {
-  const r = await db()`select value from settings where key = ${key}`;
+  const r = await db()`select value from brs_eksim.settings where key = ${key}`;
   return r[0]?.value ?? null;
 }
 export async function getDaftar(tahun: number, key: string): Promise<string[] | null> {
@@ -70,7 +70,7 @@ export async function getPelList(arus: Arus): Promise<string[]> {
 
 /** Periode data terakhir yang tersedia untuk ekspor dan impor. */
 export async function periodeTersedia() {
-  const rows = await db()`select arus, tahun, bulan, count(*)::int as n, sum(nilai)::float8 as nilai from entri group by 1, 2, 3 order by 2 desc, 3 desc`;
+  const rows = await db()`select arus, tahun, bulan, count(*)::int as n, sum(nilai)::float8 as nilai from brs_eksim.entri group by 1, 2, 3 order by 2 desc, 3 desc`;
   return rows.map((r) => ({ arus: r.arus as Arus, tahun: r.tahun as number, bulan: r.bulan as number, n: r.n as number, nilai: r.nilai as number }));
 }
 
@@ -105,7 +105,7 @@ async function agg(dim: "total" | "hs2" | "negara" | "pelabuhan" | "sulteng", p:
       coalesce(sum(berat) filter (where tahun = ${Y} and bulan = ${M}), 0)::float8 as wcur,
       coalesce(sum(berat) filter (where tahun = ${L} and bulan <= ${M}), 0)::float8 as "wcumL",
       coalesce(sum(berat) filter (where tahun = ${Y} and bulan <= ${M}), 0)::float8 as wcum
-    from v_entri
+    from brs_eksim.v_entri
     where tahun between ${L} and ${Y} and (tahun < ${Y} or bulan <= ${M})
     group by 1, 2`;
   return rows as unknown as AggRow[];
@@ -174,7 +174,7 @@ export async function hitungBrs(tahun: number, bulan: number, opts: { mode?: "te
   const catatan: string[] = [];
   const [tot, hs, ng, pl, st, seriRows] = await Promise.all([
     agg("total", p), agg("hs2", p), agg("negara", p), agg("pelabuhan", p), agg("sulteng", p),
-    db()`select arus, tahun, bulan, sum(nilai)::float8 as v from entri
+    db()`select arus, tahun, bulan, sum(nilai)::float8 as v from brs_eksim.entri
          where (tahun * 12 + bulan) between ${(tahun - 1) * 12 + bulan} and ${tahun * 12 + bulan} group by 1, 2, 3`,
   ]);
   const T = (a: Arus): Baris => {
@@ -192,8 +192,8 @@ export async function hitungBrs(tahun: number, bulan: number, opts: { mode?: "te
   const d = async (k: string) => (useFixed ? getDaftar(tahun, k) : null);
   const [dEh, dIh, dEn, dIn, pE, pI] = await Promise.all([d("E_hs2"), d("I_hs2"), d("E_negara"), d("I_negara"), getPelList("E"), getPelList("I")]);
   const [hsNames, ngNames] = await Promise.all([
-    db()`select hs2, nama from m_hs_indonesia`,
-    db()`select kode_num, coalesce(nama_id, nama) as nm from m_negara`,
+    db()`select hs2, nama from brs_eksim.m_hs_indonesia`,
+    db()`select kode_num, coalesce(nama_id, nama) as nm from brs_eksim.m_negara`,
   ]);
   const hsN = new Map(hsNames.map((r) => [r.hs2 as string, r.nama as string]));
   const ngN = new Map(ngNames.map((r) => [r.kode_num as string, r.nm as string]));

@@ -38,7 +38,7 @@ export async function endSession() {
 }
 
 export async function checkLogin(username: string, password: string): Promise<Session | null> {
-  const rows = await db()`select id, username, nama, password_hash, role from users where lower(username) = lower(${username})`;
+  const rows = await db()`select id, username, nama, password_hash, role from brs_eksim.users where lower(username) = lower(${username})`;
   const u = rows[0];
   if (!u) return null;
   if (!(await bcrypt.compare(password, u.password_hash))) return null;
