@@ -1,4 +1,6 @@
 export const SCHEMA_SQL = `
+create schema if not exists brs_eksim;
+set search_path to brs_eksim;
 create table if not exists users (
   id serial primary key,
   username text unique not null,

@@ -9,7 +9,8 @@ declare global {
 /** Cari URL Postgres dari berbagai nama variabel (Neon/Vercel bisa memberi prefix). */
 function findDatabaseUrl(): string | undefined {
   const env = process.env;
-  const direct = ["DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL", "DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING", "NEON_DATABASE_URL"];
+  // Utamakan koneksi langsung (unpooled): parameter search_path hanya berlaku di koneksi langsung.
+  const direct = ["DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING", "DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL", "NEON_DATABASE_URL"];
   for (const k of direct) if (env[k]) return env[k];
   const keys = Object.keys(env).sort();
   const pick = (re: RegExp) => keys.find((k) => re.test(k) && /^postgres(ql)?:\/\//.test(env[k] ?? ""));
@@ -20,6 +21,15 @@ function findDatabaseUrl(): string | undefined {
     return `postgres://${encodeURIComponent(env.PGUSER)}${pw}@${env.PGHOST}/${env.PGDATABASE}?sslmode=require`;
   }
   return undefined;
+}
+
+/** Semua tabel aplikasi ini disimpan di schema sendiri, jadi aman walau database Neon-nya
+ *  dipakai bersama aplikasi lain (misalnya NITS yang juga punya tabel users/entri). */
+export const SCHEMA = "brs_eksim";
+
+/** Neon: host "-pooler" (PgBouncer) mengabaikan search_path, jadi pakai endpoint langsungnya. */
+function directUrl(url: string): string {
+  return url.replace(/(@ep-[^.@/]+)-pooler\./, "$1.");
 }
 
 /** Koneksi Postgres tunggal per instance serverless. */
@@ -34,7 +44,8 @@ export function db(): Sql {
     );
   }
   const local = /@(localhost|127\.0\.0\.1)[:/]|host=\/|sslmode=disable/.test(url);
-  globalThis.__sql = postgres(url, {
+  globalThis.__sql = postgres(directUrl(url), {
+    connection: { search_path: SCHEMA },
     ssl: local ? false : "require",
     prepare: false, // aman untuk connection pooler (Neon pooled / PgBouncer)
     max: 5,

@@ -28,7 +28,7 @@ Admin juga punya **Pengaturan BRS** (daftar 10 utama tetap per tahun, urutan & n
 ## Deploy ke Vercel (sekali saja)
 
 1. Buat repo GitHub **private** baru, isi dengan folder ini, lalu di Vercel: **Add New → Project → Import** repo tersebut.
-2. Di proyek Vercel: **Storage → Create Database → Neon (Postgres)** → hubungkan ke proyek (centang Production). `DATABASE_URL` terisi otomatis.
+2. Di proyek Vercel: **Storage → Create Database → Neon (Postgres)** → hubungkan ke proyek (centang Production). `DATABASE_URL` terisi otomatis. Boleh memakai database Neon yang sama dengan NITS: semua tabel aplikasi ini ada di schema `brs_eksim` sendiri, jadi tidak bercampur.
 3. **Settings → Environment Variables**: tambah `AUTH_SECRET` berisi teks acak ≥ 32 karakter.
 4. **Deploy** (atau Redeploy setelah langkah 2–3).
 5. Buka alamat aplikasi → otomatis ke **Penyiapan awal**: isi akun admin, centang impor data historis LK (Jan 2024–Okt 2026) → selesai.
