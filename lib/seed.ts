@@ -75,7 +75,7 @@ export async function setupDatabase(opts: { importHistory: boolean }) {
         values (${arus}, ${"LK Ekspor Impor Sulteng (ATAP OKT 2026) — " + (arus === "E" ? "Ekspor2024-2026" : "Impor 2024-2026")}, '2024–2026', ${ent.length},
         ${ent.reduce((a, r) => a + Number(r[6]), 0)}, 'lk') returning id`;
       await insertChunks(
-        "entri",
+        "brs_eksim.entri",
         ["arus", "tahun", "bulan", "pelabuhan", "hs8", "negara", "berat", "nilai", "propasal", "provorigin", "upload_id"],
         ent.map((r) => [arus, ...r, up.id]),
         3000,
